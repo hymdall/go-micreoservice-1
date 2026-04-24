@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: go-microservice-1
+  namespace: default
+  labels:
+    app: go-microservice-1
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: go-microservice-1.rules
+      interval: 30s
+      rules:
+        - alert: HighErrorRate
+          expr: |
+            rate(go_microservice_1_http_requests_total{status_code=~"5.."}[5m])
+            / rate(go_microservice_1_http_requests_total[5m]) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            service: go-microservice-1
+          annotations:
+            summary: "High error rate on go-microservice-1"
+            description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+        - alert: SlowResponses
+          expr: |
+            histogram_quantile(0.95,
+              rate(go_microservice_1_http_duration_seconds_bucket[5m])
+            ) > 2
+          for: 10m
+          labels:
+            severity: warning
+            service: go-microservice-1
+          annotations:
+            summary: "Slow p95 response on go-microservice-1"
+            description: "p95 latency is {{ $value }}s (threshold 2s)."
+
+        - alert: PodNotReady
+          expr: |
+            kube_pod_status_ready{namespace="default",
+              pod=~"go-microservice-1-.*", condition="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            service: go-microservice-1
+          annotations:
+            summary: "go-microservice-1 pod not ready"
+            description: "Pod {{ $labels.pod }} has been not-ready for 5 minutes."

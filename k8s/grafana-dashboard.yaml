@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-microservice-1-dashboard
+  namespace: default
+  labels:
+    grafana_dashboard: "1"
+data:
+  go-microservice-1.json: |
+    {
+      "title": "go-microservice-1",
+      "uid": "go-microservice-1-svc",
+      "tags": ["backstage", "auto-generated", "go", "gin"],
+      "refresh": "30s",
+      "schemaVersion": 38,
+      "time": {"from": "now-1h", "to": "now"},
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "type": "constant",
+            "current": {"value": "default"}
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate (rps)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "targets": [{
+            "expr": "sum(rate(go_microservice_1_http_requests_total[5m])) by (method, path)",
+            "legendFormat": "{{method}} {{path}}"
+          }]
+        },
+        {
+          "id": 2,
+          "title": "Error Rate (%)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "targets": [{
+            "expr": "sum(rate(go_microservice_1_http_requests_total{status_code=~\"5..\"}[5m])) / sum(rate(go_microservice_1_http_requests_total[5m])) * 100",
+            "legendFormat": "error %"
+          }]
+        },
+        {
+          "id": 3,
+          "title": "p50 / p95 / p99 Latency",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum(rate(go_microservice_1_http_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "p50"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(go_microservice_1_http_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "p95"
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum(rate(go_microservice_1_http_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "p99"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Go Heap Memory",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+          "targets": [{
+            "expr": "go_memstats_heap_inuse_bytes{job=\"go-microservice-1\"}",
+            "legendFormat": "heap in-use"
+          }]
+        },
+        {
+          "id": 5,
+          "title": "Goroutines",
+          "type": "stat",
+          "gridPos": {"h": 4, "w": 6, "x": 0, "y": 16},
+          "targets": [{
+            "expr": "go_goroutines{job=\"go-microservice-1\"}",
+            "legendFormat": "goroutines"
+          }]
+        },
+        {
+          "id": 6,
+          "title": "Pod Restarts",
+          "type": "stat",
+          "gridPos": {"h": 4, "w": 6, "x": 6, "y": 16},
+          "targets": [{
+            "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"default\", pod=~\"go-microservice-1-.*\"})",
+            "legendFormat": "restarts"
+          }]
+        },
+        {
+          "id": 7,
+          "title": "OTel Request Latency (ms/s via custom_req_latency)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
+          "fieldConfig": {
+            "defaults": {"unit": "ms"}
+          },
+          "targets": [{
+            "expr": "rate(custom_req_latency_milliseconds_total[1m])",
+            "legendFormat": "{{method}} {{endpoint}}"
+          }]
+        }
+      ]
+    }

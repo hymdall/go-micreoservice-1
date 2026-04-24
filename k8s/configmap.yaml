@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-microservice-1-config
+  namespace: default
+data:
+  PORT: "8080"
+  ENVIRONMENT: "kubernetes"

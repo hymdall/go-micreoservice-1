@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-microservice-1
+  namespace: default
+  labels:
+    app: go-microservice-1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-microservice-1
+  template:
+    metadata:
+      labels:
+        app: go-microservice-1
+
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+
+    spec:
+      imagePullSecrets:
+        - name: dockerhub-pull-secret
+      containers:
+        - name: go-microservice-1
+          image: abhishekgaurav101/go-microservice-1:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: go-microservice-1-config
+                  key: PORT
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: go-microservice-1-config
+                  key: ENVIRONMENT
+
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://localhost:30318/v1/metrics"
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              value: "Basic c2VydmljZS1hOjNhNjRlYzMxY2ZiODFmNTUwYjNmNmQzMjMxNzBjNjJkZmM2YTgwYTgxMTJmMzFiNWNhMzI4ZDcwZjM3MGQ3NDQ="
+
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

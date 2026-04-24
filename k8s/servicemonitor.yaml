@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: go-microservice-1
+  namespace: default
+  labels:
+    app: go-microservice-1
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: go-microservice-1
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+  namespaceSelector:
+    matchNames:
+      - default
